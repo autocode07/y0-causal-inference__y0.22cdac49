@@ -124,11 +124,11 @@ def line_2(identification: Identification) -> Identification:
 
 
 def line_3(identification: Identification) -> Identification:
-    r"""Run line 3 of the identification algorithm.
+    """Run line 3 of the identification algorithm.
 
     Forces an action on any node where such an action would have no
-    effect on :math:\mathbf Y`—assuming we already acted on
-    :math:`\mathbf X`. Since actions remove incoming arrows, we can
+    effect on :math:\\mathbf Y`—assuming we already acted on
+    :math:`\\mathbf X`. Since actions remove incoming arrows, we can
     view line 3 as simplifying the causal graph we consider by
     removing certain arcs from the graph, without affecting the
     overall answer.
@@ -137,19 +137,30 @@ def line_3(identification: Identification) -> Identification:
     :returns: The new estimand
     :raises ValueError: If the preconditions for line 3 aren't met.
     """
-    outcomes = identification.outcomes
-    treatments = identification.treatments
     graph = identification.graph
+    treatments = identification.treatments
+    outcomes = identification.outcomes
     vertices = set(graph.nodes())
-
+    
+    # Create intervened graph by removing incoming edges to treatments
     intervened_graph = graph.remove_in_edges(treatments)
+    
+    # Find nodes that have no effect on outcomes in the intervened graph
     no_effect_on_outcome = (vertices - treatments) - intervened_graph.ancestors_inclusive(outcomes)
+    
     if not no_effect_on_outcome:
-        raise ValueError(
-            'Line 3 precondition not met. There were no variables in "no_effect_on_outcome"'
-        )
-
-    return identification.with_treatments(no_effect_on_outcome)
+        raise ValueError("line 3 precondition not met")
+    
+    # Create new graph without the nodes that have no effect
+    remaining_nodes = vertices - no_effect_on_outcome
+    new_graph = graph.subgraph(remaining_nodes)
+    
+    return Identification.from_parts(
+        outcomes=outcomes,
+        treatments=treatments,
+        estimand=Sum.safe(expression=identification.estimand, ranges=no_effect_on_outcome),
+        graph=new_graph,
+    )
 
 
 def line_4(identification: Identification) -> List[Identification]:

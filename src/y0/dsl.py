@@ -939,7 +939,7 @@ class Product(Expression):
 
     def to_y0(self) -> str:
         """Output this product instance as y0 internal DSL code."""
-        return " * ".join(expr.to_y0() for expr in self.expressions)
+        return " * ".join(expression.to_y0() for expression in self.expressions)
 
     def to_latex(self):
         """Output this product in the LaTeX string format."""

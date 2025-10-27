@@ -1070,7 +1070,7 @@ class Sum(Expression):
 
 
 @dataclass(frozen=True, repr=False)
-class Fraction(Expression):
+class Fraction():
     """Represents a fraction of two expressions."""
 
     #: The expression in the numerator of the fraction

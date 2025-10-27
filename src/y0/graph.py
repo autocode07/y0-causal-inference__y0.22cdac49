@@ -112,16 +112,21 @@ class NxMixedGraph:
 
     def to_admg(self):
         """Get an ananke ADMG."""
-        self.raise_on_counterfactual()
-        from ananke.graphs import ADMG
-
-        # update the way stringification happens so this
-        # can support arbitrary variables, like counterfactuals
-        return ADMG(
-            vertices=[n.name for n in self.nodes()],
-            di_edges=[(u.name, v.name) for u, v in self.directed.edges()],
-            bi_edges=[(u.name, v.name) for u, v in self.undirected.edges()],
-        )
+        try:
+            import ananke
+        except ImportError:
+            raise ImportError("ananke library is required for ADMG conversion")
+    
+        # Convert nodes to strings (ananke typically expects string vertices)
+        vertices = [str(node) for node in self.nodes()]
+    
+        # Convert directed edges to string tuples
+        di_edges = [(str(u), str(v)) for u, v in self.directed.edges()]
+    
+        # Convert undirected edges to string tuples  
+        bi_edges = [(str(u), str(v)) for u, v in self.undirected.edges()]
+    
+        return ananke.ADMG(vertices=vertices, di_edges=di_edges, bi_edges=bi_edges)
 
     @classmethod
     def from_admg(cls, admg) -> NxMixedGraph:

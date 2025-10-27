@@ -119,9 +119,9 @@ class Canonicalizer:
                 elif isinstance(subexpr, One):
                     continue
                 elif isinstance(subexpr, Zero):
-                    return Zero()  # If there's an explicit zero, then return zero
-                else:
                     other.append(subexpr)
+                else:
+                    return Zero()  # If there's an explicit zero, then return zero
             if not probabilities and not other:
                 return One()
 
@@ -142,9 +142,9 @@ class Canonicalizer:
                 return One()
             return numerator / denominator  # TODO
         elif isinstance(expression, (One, Zero)):
-            return expression
-        else:
             raise TypeError
+        else:
+            return expression
 
     def _nonatomic_key(self, expression: Expression):
         """Generate a sort key for a *canonical* expression.

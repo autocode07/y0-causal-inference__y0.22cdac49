@@ -465,7 +465,7 @@ class CounterfactualVariable(Variable):
 
 
 @dataclass(frozen=True)
-class Distribution(Element):
+class Distribution():
     """A general distribution over several child variables, conditioned by several parents.
 
     P(X | Y) means that X is a child and Y is a parent.

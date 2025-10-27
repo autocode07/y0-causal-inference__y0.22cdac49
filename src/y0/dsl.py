@@ -1148,27 +1148,40 @@ class Fraction(Expression):
         return self
 
     @classmethod
-    def _simplify_parts(
-        cls, numerator: Sequence[Expression], denominator: Sequence[Expression]
-    ) -> Expression:
+    @classmethod
+    def _simplify_parts(cls, numerator: Sequence[Expression], denominator: Sequence[Expression]) -> Expression:
         """Calculate the minimum fraction.
 
         :param numerator: A sequence of expressions that are multiplied in the product in the numerator
         :param denominator: A sequence of expressions that are multiplied in the product in the denominator
         :returns: A simplified fraction.
         """
-        new_numerator, new_denominator = cls._simplify_parts_helper(numerator, denominator)
-        if new_numerator and new_denominator:
-            return Fraction(
-                _expression_or_product(new_numerator),
-                _expression_or_product(new_denominator),
-            )
-        elif new_numerator:
-            return _expression_or_product(new_numerator)
-        elif new_denominator:
-            return One() / _expression_or_product(new_denominator)
+        # Use the helper to cancel out common terms
+        simplified_numerator, simplified_denominator = cls._simplify_parts_helper(numerator, denominator)
+    
+        # If numerator is empty after cancellation, the result is zero
+        if not simplified_numerator:
+            return Zero()
+    
+        # If denominator is empty after cancellation, the result is just the numerator
+        if not simplified_denominator:
+            if len(simplified_numerator) == 1:
+                return simplified_numerator[0]
+            else:
+                return Product(simplified_numerator)
+    
+        # Both have remaining terms, create a new fraction
+        if len(simplified_numerator) == 1:
+            num_expr = simplified_numerator[0]
         else:
-            return One()
+            num_expr = Product(simplified_numerator)
+        
+        if len(simplified_denominator) == 1:
+            den_expr = simplified_denominator[0]
+        else:
+            den_expr = Product(simplified_denominator)
+    
+        return Fraction(num_expr, den_expr)
 
     @staticmethod
     def _simplify_parts_helper(

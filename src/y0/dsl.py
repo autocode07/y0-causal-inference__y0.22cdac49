@@ -474,6 +474,17 @@ class Distribution(Element):
     children: Tuple[Variable, ...]
     parents: Tuple[Variable, ...] = field(default_factory=tuple)
 
+    def __or__(self, parents: Union[VariableHint, Distribution]) -> Distribution:
+        return self.given(parents)
+
+    def to_y0(self) -> str:
+        """Output this distribution instance as y0 internal DSL code."""
+        return self._to_x(_list_to_y0)
+
+    def is_conditioned(self) -> bool:
+        """Return if this distribution is conditioned."""
+        return 0 < len(self.parents)
+
     def __post_init__(self):
         if isinstance(self.children, (list, Variable)):
             raise TypeError(f"children of wrong type: {type(self.children)}")
@@ -481,6 +492,23 @@ class Distribution(Element):
             raise TypeError
         if not self.children:
             raise ValueError("distribution must have at least one child")
+
+    def intervene(self, variables: VariableHint) -> Distribution:
+        """Return a new distribution that has the given intervention(s) on all variables."""
+        # check that the variables aren't in any of them yet
+        variables = _upgrade_ordering(variables)
+        return Distribution(
+            children=tuple(child.intervene(variables) for child in self.children),
+            parents=tuple(parent.intervene(variables) for parent in self.parents),
+        )
+
+    def is_markov_kernel(self) -> bool:
+        """Return if this distribution a markov kernel -> one child variable and one or more conditionals."""
+        return len(self.children) == 1
+
+    def to_latex(self) -> str:
+        """Output this distribution in the LaTeX string format."""
+        return self._to_x(_list_to_latex)
 
     @classmethod
     def safe(
@@ -530,44 +558,6 @@ class Distribution(Element):
                 children=_upgrade_ordering(distribution),
             )
 
-    def _to_x(self, func: Callable[[Iterable[Variable]], str]) -> str:
-        children = func(self.children)
-        if not self.parents:
-            return children
-        return f"{children} | {func(self.parents)}"
-
-    def to_text(self) -> str:
-        """Output this distribution in the internal string format."""
-        return self._to_x(_list_to_text)
-
-    def to_y0(self) -> str:
-        """Output this distribution instance as y0 internal DSL code."""
-        return self._to_x(_list_to_y0)
-
-    def to_latex(self) -> str:
-        """Output this distribution in the LaTeX string format."""
-        return self._to_x(_list_to_latex)
-
-    def is_conditioned(self) -> bool:
-        """Return if this distribution is conditioned."""
-        return 0 < len(self.parents)
-
-    def is_markov_kernel(self) -> bool:
-        """Return if this distribution a markov kernel -> one child variable and one or more conditionals."""
-        return len(self.children) == 1
-
-    def intervene(self, variables: VariableHint) -> Distribution:
-        """Return a new distribution that has the given intervention(s) on all variables."""
-        # check that the variables aren't in any of them yet
-        variables = _upgrade_ordering(variables)
-        return Distribution(
-            children=tuple(child.intervene(variables) for child in self.children),
-            parents=tuple(parent.intervene(variables) for parent in self.parents),
-        )
-
-    def __matmul__(self, variables: VariableHint) -> Distribution:
-        return self.intervene(variables)
-
     def uncondition(self) -> Distribution:
         """Return a new distribution that is not conditioned on the parents."""
         return Distribution(
@@ -587,8 +577,23 @@ class Distribution(Element):
             parents=self.parents,
         )
 
-    def __and__(self, children: VariableHint) -> Distribution:
-        return self.joint(children)
+    def _iter_variables(self) -> Iterable[Variable]:
+        """Get the set of variables used in this distribution."""
+        for variable in itt.chain(self.children, self.parents):
+            yield from variable._iter_variables()
+
+    def to_text(self) -> str:
+        """Output this distribution in the internal string format."""
+        return self._to_x(_list_to_text)
+
+    def _to_x(self, func: Callable[[Iterable[Variable]], str]) -> str:
+        children = func(self.children)
+        if not self.parents:
+            return children
+        return f"{children} | {func(self.parents)}"
+
+    def __matmul__(self, variables: VariableHint) -> Distribution:
+        return self.intervene(variables)
 
     def given(self, parents: Union[VariableHint, Distribution]) -> Distribution:
         """Create a new mixed distribution additionally conditioned on the given parent variables.
@@ -618,13 +623,8 @@ class Distribution(Element):
                 ),  # don't think about this too hard
             )
 
-    def __or__(self, parents: Union[VariableHint, Distribution]) -> Distribution:
-        return self.given(parents)
-
-    def _iter_variables(self) -> Iterable[Variable]:
-        """Get the set of variables used in this distribution."""
-        for variable in itt.chain(self.children, self.parents):
-            yield from variable._iter_variables()
+    def __and__(self, children: VariableHint) -> Distribution:
+        return self.joint(children)
 
 
 class Expression(Element, ABC):

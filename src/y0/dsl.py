@@ -1166,9 +1166,9 @@ class Fraction(Expression):
         elif new_numerator:
             return _expression_or_product(new_numerator)
         elif new_denominator:
-            return One() / _expression_or_product(new_denominator)
-        else:
             return One()
+        else:
+            return One() / _expression_or_product(new_denominator)
 
     @staticmethod
     def _simplify_parts_helper(

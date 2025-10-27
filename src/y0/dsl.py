@@ -1078,23 +1078,6 @@ class Fraction(Expression):
     #: The expression in the denominator of the fraction
     denominator: Expression
 
-    def __post_init__(self):
-        if isinstance(self.denominator, Zero):
-            raise ZeroDivisionError
-
-    def to_text(self) -> str:
-        """Output this fraction in the internal string format."""
-        return f"frac_{{{self.numerator.to_text()}}}{{{self.denominator.to_text()}}}"
-
-    def to_latex(self) -> str:
-        """Output this fraction in the LaTeX string format."""
-        return rf"\frac{{{self.numerator.to_latex()}}}{{{self.denominator.to_latex()}}}"
-
-    def to_y0(self, parens: bool = True) -> str:
-        """Output this fraction as y0 internal DSL code."""
-        s = f"({self.numerator.to_y0()} / {self.denominator.to_y0()})"
-        return f"({s})" if parens else s
-
     def __mul__(self, expression: Expression) -> Expression:
         if isinstance(expression, Zero):
             return expression
@@ -1105,26 +1088,6 @@ class Fraction(Expression):
             )
         else:
             return Fraction(self.numerator * expression, self.denominator)
-
-    def __truediv__(self, expression: Expression) -> Fraction:
-        if isinstance(expression, One):
-            return self
-        elif isinstance(expression, Fraction):
-            return Fraction(
-                self.numerator * expression.denominator,
-                self.denominator * expression.numerator,
-            )
-        else:
-            return Fraction(self.numerator, self.denominator * expression)
-
-    def _iter_variables(self) -> Iterable[Variable]:
-        """Get the set of variables used in the numerator and denominator of this fraction."""
-        yield from self.numerator._iter_variables()
-        yield from self.denominator._iter_variables()
-
-    def flip(self) -> Fraction:
-        """Exchange the numerator and denominator."""
-        return Fraction(self.denominator, self.numerator)
 
     def simplify(self) -> Expression:
         """Simplify this fraction."""
@@ -1169,6 +1132,43 @@ class Fraction(Expression):
             return One() / _expression_or_product(new_denominator)
         else:
             return One()
+
+    def flip(self) -> Fraction:
+        """Exchange the numerator and denominator."""
+        return Fraction(self.denominator, self.numerator)
+
+    def _iter_variables(self) -> Iterable[Variable]:
+        """Get the set of variables used in the numerator and denominator of this fraction."""
+        yield from self.numerator._iter_variables()
+        yield from self.denominator._iter_variables()
+
+    def __truediv__(self, expression: Expression) -> Fraction:
+        if isinstance(expression, One):
+            return self
+        elif isinstance(expression, Fraction):
+            return Fraction(
+                self.numerator * expression.denominator,
+                self.denominator * expression.numerator,
+            )
+        else:
+            return Fraction(self.numerator, self.denominator * expression)
+
+    def to_y0(self, parens: bool = True) -> str:
+        """Output this fraction as y0 internal DSL code."""
+        s = f"({self.numerator.to_y0()} / {self.denominator.to_y0()})"
+        return f"({s})" if parens else s
+
+    def to_latex(self) -> str:
+        """Output this fraction in the LaTeX string format."""
+        return rf"\frac{{{self.numerator.to_latex()}}}{{{self.denominator.to_latex()}}}"
+
+    def __post_init__(self):
+        if isinstance(self.denominator, Zero):
+            raise ZeroDivisionError
+
+    def to_text(self) -> str:
+        """Output this fraction in the internal string format."""
+        return f"frac_{{{self.numerator.to_text()}}}{{{self.denominator.to_text()}}}"
 
     @staticmethod
     def _simplify_parts_helper(

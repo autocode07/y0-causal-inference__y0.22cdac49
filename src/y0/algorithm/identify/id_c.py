@@ -19,13 +19,23 @@ def idc(identification: Identification) -> Expression:
     :param identification: The identification tuple
     :returns: An expression created by the :func:`identify` algorithm after simplifying the original query
     """
+    # Try to apply Rule 2 of do-calculus to each condition variable
     for condition in identification.conditions:
-        if rule_2_of_do_calculus_applies(identification=identification, condition=condition):
-            return idc(identification.exchange_observation_with_action(condition))
-
-    # Run ID algorithm
-    id_estimand = identify(identification.uncondition())
-    return id_estimand.normalize_marginalize(identification.outcomes)
+        if rule_2_of_do_calculus_applies(identification, condition):
+            # Create new identification with condition moved to treatments
+            new_treatments = identification.treatments | {condition}
+            new_conditions = identification.conditions - {condition}
+            new_identification = Identification(
+                outcomes=identification.outcomes,
+                treatments=new_treatments,
+                conditions=new_conditions,
+                graph=identification.graph
+            )
+            # Recursively apply IDC to the simplified problem
+            return idc(new_identification)
+    
+    # No more simplifications possible, use standard identification
+    return identify(identification)
 
 
 def rule_2_of_do_calculus_applies(identification: Identification, condition: Variable) -> bool:

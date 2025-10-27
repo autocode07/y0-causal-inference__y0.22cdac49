@@ -739,8 +739,6 @@ class Probability(Expression):
     def __mul__(self, other: Expression) -> Expression:
         if isinstance(other, Zero):
             return other
-        elif isinstance(other, One):
-            return self
         elif isinstance(other, Product):
             return Product((self, *other.expressions))
         elif isinstance(other, Fraction):

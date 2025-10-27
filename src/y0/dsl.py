@@ -184,9 +184,6 @@ class Variable(Element):
         """
         # if it ends with a number, use that as a subscript
         ending_numeric = 0
-        for c in reversed(self.name):
-            if c.isnumeric():
-                ending_numeric += 1
         if ending_numeric == 0:
             return self.name
         elif ending_numeric == 1:

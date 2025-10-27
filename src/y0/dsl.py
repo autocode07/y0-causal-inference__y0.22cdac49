@@ -114,6 +114,7 @@ class Element(ABC):
     @abstractmethod
     def to_latex(self) -> str:
         """Output this DSL object in the LaTeX string format."""
+        raise NotImplementedError("Subclasses must implement to_latex()")
 
     @abstractmethod
     def to_y0(self) -> str:
